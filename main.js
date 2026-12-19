@@ -103,7 +103,11 @@ function setToastPrefs(corner, count) {
   saveToastPrefs();
   while (toasts.length > toastPrefs.count) closeToast(toasts[0]);
   layoutToasts();
-  showMessageNotification({ chatId: "demo", text: "Так будут выглядеть уведомления", flash: false, demo: true });
+  // предпросмотр: столько окон, сколько выбрано
+  for (const old of toasts.filter(t => t.demo)) closeToast(old);
+  for (let i = 1; i <= toastPrefs.count; i++) {
+    showMessageNotification({ chatId: "demo" + i, text: toastPrefs.count > 1 ? "Так будут выглядеть уведомления (" + i + " из " + toastPrefs.count + ")" : "Так будут выглядеть уведомления", flash: false, demo: true });
+  }
 }
 function closeToast(t) {
   clearTimeout(t.timer);
@@ -138,7 +142,7 @@ function showMessageNotification(data) {
     try { mainWindow.flashFrame(true); } catch (_) {}
   }
   try {
-    if (data.demo === true) for (const old of toasts.filter(t => t.demo)) closeToast(old);   // сообщения одного чата не заменяют друг друга: окна идут по порядку до выбранного числа
+    // сообщения одного чата не заменяют друг друга: окна идут по порядку до выбранного числа
     while (toasts.length >= toastPrefs.count) closeToast(toasts[0]);
     const win = new BrowserWindow({
       width: TOAST_W, height: TOAST_H, show: false, frame: false, transparent: true, resizable: false,
