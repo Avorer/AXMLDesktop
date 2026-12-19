@@ -219,6 +219,19 @@ function showSplash(text, progress) {
   });
   splashWindow.loadFile(path.join(__dirname, "splash.html")).catch(() => {});
 }
+let startHidden = process.argv.includes("--autostart");
+// Автозапуск вместе с системой (Windows и macOS); при автозапуске приложение стартует свёрнутым в трей
+const AUTOSTART_ARGS = ["--autostart"];
+function autostartInfo() {
+  const supported = process.platform === "win32" || process.platform === "darwin";
+  let enabled = false;
+  if (supported) { try { enabled = app.getLoginItemSettings({ args: AUTOSTART_ARGS }).openAtLogin === true; } catch (_) {} }
+  return { type: "avorerxml-autostart", supported, enabled, label: process.platform === "darwin" ? "Автозапуск при входе в систему" : "Автозапуск с Windows" };
+}
+function setAutostart(enabled) {
+  if (process.platform !== "win32" && process.platform !== "darwin") return;
+  try { app.setLoginItemSettings({ openAtLogin: enabled === true, args: AUTOSTART_ARGS }); } catch (error) { log("Автозапуск: " + error); }
+}
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1180, height: 780, minWidth: 720, minHeight: 520, show: false,
@@ -241,7 +254,8 @@ function createWindow() {
   });
   mainWindow.webContents.on("did-finish-load", () => {
     readyToShow = true;
-    mainWindow.show();
+    if (startHidden) startHidden = false;   // запуск вместе с системой: остаёмся в трее, окно откроется по клику на значок
+    else mainWindow.show();
     flushPendingChat();
   });
   mainWindow.on("close", event => {
@@ -309,6 +323,11 @@ ipcMain.on("avorerxml:renderer-message", (event, payload) => {
     dismissChatNotifications(payload.chatId);
   } else if (payload.type === "avorerxml-copy-image" && typeof payload.dataUrl === "string" && /^data:image\/(png|jpeg|webp|gif);base64,/.test(payload.dataUrl) && payload.dataUrl.length < 60 * 1024 * 1024) {
     copyImageToClipboard(payload.dataUrl);
+  } else if (payload.type === "avorerxml-autostart-get") {
+    sendToRenderer(autostartInfo());
+  } else if (payload.type === "avorerxml-autostart-set") {
+    setAutostart(payload.enabled === true);
+    sendToRenderer(autostartInfo());
   } else if (payload.type === "avorerxml-toast-settings-get") {
     publishToastPrefs();
   } else if (payload.type === "avorerxml-toast-settings-set") {
