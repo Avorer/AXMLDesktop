@@ -103,7 +103,7 @@ function setToastPrefs(corner, count) {
   saveToastPrefs();
   while (toasts.length > toastPrefs.count) closeToast(toasts[0]);
   layoutToasts();
-  showMessageNotification({ chatId: "demo", sender: "AXML", text: "Так будут выглядеть уведомления", flash: false, demo: true });
+  showMessageNotification({ chatId: "demo", text: "Так будут выглядеть уведомления", flash: false, demo: true });
 }
 function closeToast(t) {
   clearTimeout(t.timer);
@@ -117,11 +117,20 @@ function armToast(t) {
   t.timer = setTimeout(() => closeToast(t), TOAST_TTL);
 }
 function toastOf(event) { return toasts.find(t => !t.win.isDestroyed() && t.win.webContents === event.sender); }
+let brandAvatarUrl = null;
+function brandAvatar() {
+  if (brandAvatarUrl === null) {
+    try { brandAvatarUrl = nativeImage.createFromPath(path.join(__dirname, "app", "icons", "icon-512.png")).resize({ width: 96, height: 96, quality: "best" }).toDataURL(); }
+    catch (_) { brandAvatarUrl = ""; }
+  }
+  return brandAvatarUrl;
+}
 function showMessageNotification(data) {
   const chatId = String(data.chatId);
   const clean = (v, n) => String(v || "").replace(/[\r\n]+/g, " ").trim().slice(0, n);
   const avatar = typeof data.avatar === "string" && /^data:image\/(jpeg|png);base64,/.test(data.avatar) && data.avatar.length < 60000 ? data.avatar : "";
   const ai = data.ai === true;
+  const brand = !ai && !data.sender && !data.chatName;   // имя скрыто (или тест): значок приложения вместо аватарки
   const sender = clean(data.sender, 64), chatName = clean(data.chatName, 80), text = clean(data.text, 240);
   const title = chatName || sender || "AXML";
   const body = text ? (chatName && sender ? sender + ": " + text : text) : "Новое сообщение";
@@ -129,7 +138,7 @@ function showMessageNotification(data) {
     try { mainWindow.flashFrame(true); } catch (_) {}
   }
   try {
-    for (const old of toasts.filter(t => t.chatId === chatId)) closeToast(old);
+    if (data.demo === true) for (const old of toasts.filter(t => t.demo)) closeToast(old);   // сообщения одного чата не заменяют друг друга: окна идут по порядку до выбранного числа
     while (toasts.length >= toastPrefs.count) closeToast(toasts[0]);
     const win = new BrowserWindow({
       width: TOAST_W, height: TOAST_H, show: false, frame: false, transparent: true, resizable: false,
@@ -145,7 +154,7 @@ function showMessageNotification(data) {
     win.on("closed", () => { const i = toasts.indexOf(t); if (i >= 0) { clearTimeout(t.timer); toasts.splice(i, 1); layoutToasts(); } });
     win.webContents.once("did-finish-load", () => {
       if (win.isDestroyed()) return;
-      win.webContents.send("toast:data", { title, body, avatar, ai, left: toastPrefs.corner[1] === "l", dark: nativeTheme.shouldUseDarkColors });
+      win.webContents.send("toast:data", { title, body, avatar: avatar || (brand ? brandAvatar() : ""), ai, left: toastPrefs.corner[1] === "l", dark: nativeTheme.shouldUseDarkColors });
       layoutToasts();
       win.showInactive();
       armToast(t);
