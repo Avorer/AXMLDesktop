@@ -12,3 +12,8 @@
 #updRoot .outline-button { margin-top: 8px; }
 .upd-notes::-webkit-scrollbar { width: 6px; }
 .upd-notes::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(127, 127, 127, .4); }
+
+/* Продвинутые настройки */
+.ns-phone .ns-card.ns-adv { margin: 0 0 12px; }
+.ns-phone .ns-adv .ns-row, .ns-phone .ns-adv .ns-row.ns-static { margin: 0; background: transparent !important; }
+#advRoot .ns.ns-phone { padding: 0; background: transparent; }
