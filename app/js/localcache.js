@@ -4,7 +4,7 @@
   "use strict";
   var host = window.chrome && window.chrome.webview;
   if (!window.AvorerDesktopHost || !host || typeof host.postMessage !== "function") return;
-  var waiting = {}, seq = 0, MAX_PUT = 64 * 1024 * 1024;
+  var waiting = {}, seq = 0, MAX_PUT = 150 * 1024 * 1024;
 
   function request(type, data, cb, timeout) {
     var id = ++seq, msg = { type: type, rid: id }, k, timer;

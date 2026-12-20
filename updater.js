@@ -72,7 +72,8 @@ function createUpdater(hooks) {
     }
   }
 
-  async function download() {
+  // withSplash — только при запуске приложения; из окна «Версия и обновления» отдельное окно не показываем
+  async function download(withSplash) {
     if (busy || state.status !== "available" || !asset) return false;
     busy = true;
     set({ status: "downloading", progress: 0, error: "" });
@@ -96,7 +97,7 @@ function createUpdater(hooks) {
         hash.update(value);
         if (!out.write(value)) await new Promise(resolve => out.once("drain", resolve));
         const percent = Math.min(99, Math.floor(received * 100 / asset.size));
-        if (percent !== last) { last = percent; set({ progress: percent }); hooks.splash("Обновление", percent); }
+        if (percent !== last) { last = percent; set({ progress: percent }); if (withSplash) hooks.splash("Обновление", percent); }
       }
       await new Promise((resolve, reject) => { out.end(error => error ? reject(error) : resolve()); });
       if (received !== asset.size) throw new Error("размер не совпал");
@@ -162,12 +163,14 @@ function createUpdater(hooks) {
   async function install() {
     if (state.status !== "ready" || !file) return false;
     set({ status: "installing" });
+    try { if (hooks.hideMain) hooks.hideMain(); } catch (_) {}
     hooks.splash("Обновление", -1);
     try {
       await installFile();
       return true;
     } catch (error) {
       hooks.splash(null);
+      try { if (hooks.showMain) hooks.showMain(); } catch (_) {}
       hooks.log("Обновление: не удалось установить (" + (error && error.message) + ")");
       set({ status: "ready", error: "Не удалось установить обновление. Скачайте установщик на странице релизов GitHub." });
       return false;
@@ -179,7 +182,7 @@ function createUpdater(hooks) {
     const result = await check(false, 4000);
     if (result !== "available") return false;
     hooks.splash("Обновление", 0);
-    if (!(await download())) { hooks.splash(null); return false; }
+    if (!(await download(true))) { hooks.splash(null); return false; }
     return await install();
   }
 

@@ -281,7 +281,7 @@ if (hasLock) {
         callback({ requestHeaders });
       }
     );
-    updater = createUpdater({ send: sendToRenderer, log, splash: showSplash, quit: () => { quitting = true; showSplash(null); app.quit(); } });
+    updater = createUpdater({ send: sendToRenderer, log, splash: showSplash, hideMain: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide(); }, showMain: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show(); }, quit: () => { quitting = true; showSplash(null); app.quit(); } });
     // Новая версия ставится до открытия окна: короткое окно «Обновление», потом сразу запускается обновлённое приложение.
     let restarting = false;
     if (app.isPackaged && !process.argv.includes("--no-update")) {
