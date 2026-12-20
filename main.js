@@ -329,6 +329,28 @@ function copyImageToClipboard(dataUrl) {
       if (error) { log("Копирование фото через систему не удалось: " + error); fallback(); }
     });
 }
+// Копирование видео в буфер как файла (вставляется в проводник и в другие программы)
+function copyFileToClipboard(name, base64, done) {
+  const fs = require("node:fs"), cp = require("node:child_process");
+  const dir = path.join(USER_DATA, "ClipFiles");
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const old of fs.readdirSync(dir)) { try { const f = path.join(dir, old); if (Date.now() - fs.statSync(f).mtimeMs > 24 * 3600 * 1000) fs.unlinkSync(f); } catch (_) {} }
+  } catch (_) {}
+  const clean = String(name || "video.mp4").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 100) || "video.mp4";
+  const file = path.join(dir, Date.now() + "-" + clean);
+  try { fs.writeFileSync(file, Buffer.from(String(base64 || ""), "base64")); } catch (error) { log("Копирование видео: " + error); done(false); return; }
+  const finish = error => { if (error) log("Копирование видео: " + error); done(!error); };
+  if (process.platform === "win32") {
+    cp.execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-STA", "-WindowStyle", "Hidden", "-Command", "Set-Clipboard -LiteralPath '" + file.replace(/'/g, "''") + "'"], { timeout: 20000, windowsHide: true }, finish);
+  } else if (process.platform === "darwin") {
+    cp.execFile("osascript", ["-e", 'set the clipboard to (POSIX file "' + file.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '")'], { timeout: 20000 }, finish);
+  } else {
+    const child = cp.spawn("xclip", ["-selection", "clipboard", "-t", "text/uri-list"], { stdio: ["pipe", "ignore", "ignore"] });
+    child.on("error", finish); child.on("close", code => finish(code === 0 ? null : new Error("xclip " + code)));
+    child.stdin.on("error", () => {}); child.stdin.end("file://" + encodeURI(file) + "\r\n");
+  }
+}
 let localStore = null;
 function store() {
   if (!localStore) localStore = createLocalStore(USER_DATA, app.getPath("downloads"));
@@ -350,6 +372,7 @@ function handleLocal(p) {
         .then(r => reply({ picked: r.canceled || !r.filePaths.length ? "" : r.filePaths[0] }), () => reply({ picked: "" }));
     }
     else if (p.type === "avorerxml-local-save-file") { const where = st.saveFile(p.name, p.data); reply({ ok: true, path: where }); }
+    else if (p.type === "avorerxml-local-copy-file") { copyFileToClipboard(p.name, p.data, ok => reply({ ok })); }
     else if (p.type === "avorerxml-local-open-folder") { shell.openPath(st.saveInfo().current); }
   } catch (error) { log("Локальное хранилище: " + error); if (p.type === "avorerxml-local-save-file" || p.type === "avorerxml-local-get") reply({ ok: false, found: false }); }
 }
