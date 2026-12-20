@@ -17,3 +17,21 @@
 .ns-phone .ns-card.ns-adv { margin: 0 0 12px; }
 .ns-phone .ns-adv .ns-row, .ns-phone .ns-adv .ns-row.ns-static { margin: 0; background: transparent !important; }
 #advRoot .ns.ns-phone { padding: 0; background: transparent; }
+
+/* Тумблеры в приложении для компьютера: один вид везде (контурный, как в «Уведомлениях»), а строка с тумблером обведена рамкой,
+   чтобы при большом числе настроек было видно, к какой настройке относится тумблер */
+.ns-phone .ns-toggle, .ns-pc .ns-toggle { width: 42px; height: 22px; margin: 0 0 0 14px; border: 2px solid #6b7580; border-radius: 13px; background: transparent; }
+.ns-phone .ns-knob { top: 3px; left: 3px; width: 12px; height: 12px; background: #6b7580; box-shadow: none; }
+.ns-phone .ns-t-on, .ns-phone .ns-t-mixed { background: transparent; }
+.ns-phone .ns-t-on { border-color: #3ecf6e; }
+.ns-phone .ns-t-mixed { border-color: #ffb000; }
+.ns-phone .ns-t-on .ns-knob { left: 23px; background: #3ecf6e; }
+.ns-phone .ns-t-mixed .ns-knob { left: 23px; background: #ffb000; }
+.ns-row:has(.ns-toggle) { -webkit-box-sizing: border-box; box-sizing: border-box; width: auto; margin: 6px 12px; border: 1px solid rgba(127, 127, 127, .38) !important; border-radius: 12px; }
+.ns-phone .ns-card { margin: 0; padding: 1px 0; overflow: visible; border-radius: 0; background: transparent; }
+.ns-phone .ns-scroll > .ns-row:has(.ns-toggle) { background: transparent; }
+.admins-only-toggle .admins-only-state { width: 42px; height: 22px; margin-top: -11px; padding: 0; border: 2px solid #6b7580; border-radius: 13px; background: transparent; font-size: 0; line-height: 0; overflow: visible; }
+.admins-only-toggle .admins-only-state:after { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #6b7580; -webkit-transition: left .15s, background .15s; transition: left .15s, background .15s; }
+.admins-only-toggle.active { border-color: rgba(127, 127, 127, .38); background: transparent; }
+.admins-only-toggle.active .admins-only-state { border-color: #3ecf6e; background: transparent; }
+.admins-only-toggle.active .admins-only-state:after { left: 23px; background: #3ecf6e; }
