@@ -25,7 +25,7 @@
   // файл, скачанный встроенным механизмом (например, кнопкой в видеоплеере): показываем, куда он сохранён
   host.addEventListener("message", function (event) {
     var d = event && event.data;
-    if (d && d.type === "avorerxml-local-saved" && window.AvorerMedia && window.AvorerMedia.notice) window.AvorerMedia.notice("Сохранено: " + d.path);
+    if (d && d.type === "avorerxml-local-saved" && window.AvorerMedia && window.AvorerMedia.notice) window.AvorerMedia.notice("Сохранено: " + d.path, 6000);
   });
 
   function toBase64(blob, cb) {
