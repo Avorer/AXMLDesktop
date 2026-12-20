@@ -13,10 +13,39 @@
 .upd-notes::-webkit-scrollbar { width: 6px; }
 .upd-notes::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(127, 127, 127, .4); }
 
-/* Продвинутые настройки */
-.ns-phone .ns-card.ns-adv { margin: 0 0 12px; }
-.ns-phone .ns-adv .ns-row, .ns-phone .ns-adv .ns-row.ns-static { margin: 0; background: transparent !important; }
-#advRoot .ns.ns-phone { padding: 0; background: transparent; }
+/* Продвинутые настройки, путь сохранения, память устройства: строки с рамкой, как в «Уведомлениях» */
+#advRoot, #pathRoot, #memRoot { padding: 0; }
+.adv-row { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-sizing: border-box; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 11px 14px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; }
+.adv-btn { cursor: pointer; }
+.adv-btn:hover, .adv-radio:hover { background: rgba(127, 127, 127, .1); }
+.adv-text { display: block; -webkit-box-flex: 1; flex: 1; min-width: 0; }
+.adv-name { display: block; font-size: 15px; line-height: 20px; }
+.adv-sub { display: block; margin-top: 2px; color: #707579; font-size: 13px; line-height: 17px; word-wrap: break-word; word-break: break-all; }
+.adv-green { color: #3ecf6e; }
+.adv-chev { margin-left: 10px; color: #707579; font-size: 20px; line-height: 20px; }
+.adv-hint { margin: 0 0 10px; color: #707579; font-size: 13.5px; line-height: 18px; }
+.adv-radio { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-sizing: border-box; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 11px 14px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.adv-radio.on { border-color: #3ecf6e; }
+.adv-dot { -webkit-box-flex: 0; flex: 0 0 auto; width: 16px; height: 16px; margin-right: 12px; border: 2px solid #6b7580; border-radius: 50%; -webkit-box-sizing: border-box; box-sizing: border-box; }
+.adv-radio.on .adv-dot { border: 5px solid #3ecf6e; }
+.adv-btns { display: -webkit-box; display: flex; margin-top: 10px; }
+.adv-btns button { -webkit-box-flex: 1; flex: 1; margin: 0 4px; }
+#pathRoot .outline-button, #memRoot .outline-button, #advRoot .outline-button { margin-top: 6px; }
+.mem-chart { position: relative; width: 150px; height: 150px; margin: 4px auto 14px; }
+.mem-total { position: absolute; top: 0; left: 0; width: 150px; line-height: 150px; text-align: center; font-size: 17px; font-weight: 600; }
+.mem-cat { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; margin-bottom: 6px; }
+.mem-check { -webkit-box-flex: 0; flex: 0 0 auto; width: 22px; height: 22px; margin: 0 10px 0 2px; padding: 0; border: 2px solid #6b7580; border-radius: 6px; background: transparent; cursor: pointer; }
+.mem-check.on { border-color: #3ecf6e; background: #3ecf6e; }
+.mem-check.on i { display: block; width: 5px; height: 10px; margin: 1px auto 0; border: solid #fff; border-width: 0 2px 2px 0; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.mem-open { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-flex: 1; flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mem-open:disabled { opacity: .55; cursor: default; }
+.mem-dot { -webkit-box-flex: 0; flex: 0 0 auto; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; }
+.mem-size { margin-left: 8px; color: #707579; font-size: 13px; white-space: nowrap; }
+.mem-files { max-height: 300px; margin-bottom: 10px; overflow-y: auto; }
+.mem-file { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; margin-bottom: 6px; padding: 8px 12px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; }
+.mem-del { margin-left: 8px; padding: 4px 8px; border: 0; background: transparent; color: #e5493a; font-size: 15px; cursor: pointer; }
+.mem-files::-webkit-scrollbar { width: 6px; }
+.mem-files::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(127, 127, 127, .4); }
 
 /* Тумблеры в приложении для компьютера: один вид везде (контурный, как в «Уведомлениях»), а строка с тумблером обведена рамкой,
    чтобы при большом числе настроек было видно, к какой настройке относится тумблер */
