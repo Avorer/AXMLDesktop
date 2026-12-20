@@ -15,7 +15,7 @@
 
 /* Продвинутые настройки, путь сохранения, память устройства: строки с рамкой, как в «Уведомлениях» */
 #advRoot, #pathRoot { padding: 0; }
-#memRoot { padding: 0 8px 0 0; }
+#memRoot { padding: 0; }
 .adv-row { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-sizing: border-box; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 11px 14px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; }
 .adv-btn { cursor: pointer; }
 .adv-btn:hover, .adv-radio:hover { background: rgba(127, 127, 127, .1); }
@@ -43,11 +43,9 @@
 .mem-open:disabled { opacity: .55; cursor: default; }
 .mem-dot { -webkit-box-flex: 0; flex: 0 0 auto; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; }
 .mem-size { margin-left: 8px; color: #707579; font-size: 13px; white-space: nowrap; }
-.mem-files { max-height: 300px; margin-bottom: 10px; padding-right: 8px; overflow-y: auto; }
+.mem-files { margin-bottom: 10px; }
 .mem-file { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; margin-bottom: 6px; padding: 8px 12px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; }
 .mem-del { margin-left: 8px; padding: 4px 8px; border: 0; background: transparent; color: #e5493a; font-size: 15px; cursor: pointer; }
-.mem-files::-webkit-scrollbar { width: 6px; }
-.mem-files::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(127, 127, 127, .4); }
 
 /* Тумблеры в приложении для компьютера: один вид везде (контурный, как в «Уведомлениях»), а строка с тумблером обведена рамкой,
    чтобы при большом числе настроек было видно, к какой настройке относится тумблер */

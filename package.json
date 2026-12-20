@@ -3,7 +3,7 @@
   "version": "1.5.2",
   "description": "Официальное настольное приложение AXML Desktop",
   "main": "main.js",
-  "author": "AVORERXML",
+  "author": "AXML",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never",
@@ -86,7 +86,7 @@
       ],
       "category": "Network",
       "icon": "app/icons/app-icon-512.png",
-      "maintainer": "AVORERXML",
+      "maintainer": "AXML",
       "syncDesktopName": true
     }
   },
