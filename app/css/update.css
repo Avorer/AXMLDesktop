@@ -14,7 +14,8 @@
 .upd-notes::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(127, 127, 127, .4); }
 
 /* Продвинутые настройки, путь сохранения, память устройства: строки с рамкой, как в «Уведомлениях» */
-#advRoot, #pathRoot, #memRoot { padding: 0; }
+#advRoot, #pathRoot { padding: 0; }
+#memRoot { padding: 0 8px 0 0; }
 .adv-row { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; -webkit-box-sizing: border-box; box-sizing: border-box; width: 100%; margin: 0 0 8px; padding: 11px 14px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; }
 .adv-btn { cursor: pointer; }
 .adv-btn:hover, .adv-radio:hover { background: rgba(127, 127, 127, .1); }
@@ -28,11 +29,12 @@
 .adv-radio.on { border-color: #3ecf6e; }
 .adv-dot { -webkit-box-flex: 0; flex: 0 0 auto; width: 16px; height: 16px; margin-right: 12px; border: 2px solid #6b7580; border-radius: 50%; -webkit-box-sizing: border-box; box-sizing: border-box; }
 .adv-radio.on .adv-dot { border: 5px solid #3ecf6e; }
-.adv-btns { display: -webkit-box; display: flex; margin-top: 10px; }
-.adv-btns button { -webkit-box-flex: 1; flex: 1; margin: 0 4px; }
+.adv-btns { display: -webkit-box; display: flex; -webkit-box-align: stretch; align-items: stretch; margin: 10px -4px 0; }
+#pathRoot .adv-btns button { -webkit-box-flex: 1; flex: 1; height: 46px; margin: 0 4px; padding: 0 12px; }
 #pathRoot .outline-button, #memRoot .outline-button, #advRoot .outline-button { margin-top: 6px; }
-.mem-chart { position: relative; width: 150px; height: 150px; margin: 4px auto 14px; }
-.mem-total { position: absolute; top: 0; left: 0; width: 150px; line-height: 150px; text-align: center; font-size: 17px; font-weight: 600; }
+.mem-chart { position: relative; width: 120px; height: 120px; margin: 0 auto 10px; }
+.mem-ring { width: 120px; height: 120px; }
+.mem-total { position: absolute; top: 0; left: 0; width: 120px; line-height: 120px; text-align: center; font-size: 15px; font-weight: 600; }
 .mem-cat { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; margin-bottom: 6px; }
 .mem-check { -webkit-box-flex: 0; flex: 0 0 auto; width: 22px; height: 22px; margin: 0 10px 0 2px; padding: 0; border: 2px solid #6b7580; border-radius: 6px; background: transparent; cursor: pointer; }
 .mem-check.on { border-color: #3ecf6e; background: #3ecf6e; }
@@ -41,7 +43,7 @@
 .mem-open:disabled { opacity: .55; cursor: default; }
 .mem-dot { -webkit-box-flex: 0; flex: 0 0 auto; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; }
 .mem-size { margin-left: 8px; color: #707579; font-size: 13px; white-space: nowrap; }
-.mem-files { max-height: 300px; margin-bottom: 10px; overflow-y: auto; }
+.mem-files { max-height: 300px; margin-bottom: 10px; padding-right: 8px; overflow-y: auto; }
 .mem-file { display: -webkit-box; display: flex; -webkit-box-align: center; align-items: center; margin-bottom: 6px; padding: 8px 12px; border: 1px solid rgba(127, 127, 127, .38); border-radius: 12px; }
 .mem-del { margin-left: 8px; padding: 4px 8px; border: 0; background: transparent; color: #e5493a; font-size: 15px; cursor: pointer; }
 .mem-files::-webkit-scrollbar { width: 6px; }

@@ -55,7 +55,7 @@ function openChat(chatId) {
 }
 function createTray() {
   if (tray) return;
-  const icon = nativeImage.createFromPath(path.join(__dirname, "app", "icons", "icon-192.png"));
+  const icon = nativeImage.createFromPath(path.join(__dirname, "app", "icons", "app-icon-192.png"));
   tray = new Tray(icon);
   tray.setToolTip("AXML Desktop");
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -209,7 +209,7 @@ function showSplash(text, progress) {
   splashWindow = new BrowserWindow({
     width: 300, height: 150, show: false, frame: false, resizable: false, minimizable: false, maximizable: false,
     alwaysOnTop: true, center: true, skipTaskbar: false, transparent: true, hasShadow: true, title: "AXML Desktop",
-    icon: path.join(__dirname, "app", "icons", "icon-512.png"),
+    icon: path.join(__dirname, "app", "icons", "app-icon-512.png"),
     webPreferences: { preload: path.join(__dirname, "splash-preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   splashWindow.on("closed", () => { splashWindow = null; });
@@ -237,7 +237,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1180, height: 780, minWidth: 720, minHeight: 520, show: false,
     autoHideMenuBar: true, backgroundColor: "#ffffff", title: "AXML Desktop",
-    icon: path.join(__dirname, "app", "icons", "icon-512.png"),
+    icon: path.join(__dirname, "app", "icons", "app-icon-512.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true
@@ -272,6 +272,18 @@ if (hasLock) {
   app.whenReady().then(async () => {
     loadToastPrefs();
     store();
+    // Любое скачивание (вложения, «Сохранить как…») идёт сразу в выбранную папку, без окна выбора места
+    session.defaultSession.on("will-download", (_event, item) => {
+      try {
+        const fs = require("node:fs");
+        const dir = store().saveInfo().current;
+        const clean = String(item.getFilename() || "file").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/^\.+/, "") || "file";
+        const ext = path.extname(clean), stem = clean.slice(0, clean.length - ext.length);
+        let target = path.join(dir, clean), n = 1;
+        while (fs.existsSync(target) && n < 1000) target = path.join(dir, stem + " (" + (n++) + ")" + ext);
+        item.setSavePath(target);
+      } catch (error) { log("Скачивание: " + error); }
+    });
     // Локальный renderer обращается к тому же API, что и официальный сайт.
     // Для запросов только к API подставляем разрешённый Origin веб-клиента.
     session.defaultSession.webRequest.onBeforeSendHeaders(
@@ -281,7 +293,7 @@ if (hasLock) {
         callback({ requestHeaders });
       }
     );
-    updater = createUpdater({ send: sendToRenderer, log, splash: showSplash, quit: () => { quitting = true; showSplash(null); app.quit(); } });
+    updater = createUpdater({ send: sendToRenderer, log, splash: showSplash, hideMain: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.hide(); }, showMain: () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show(); }, quit: () => { quitting = true; showSplash(null); app.quit(); } });
     // Новая версия ставится до открытия окна: короткое окно «Обновление», потом сразу запускается обновлённое приложение.
     let restarting = false;
     if (app.isPackaged && !process.argv.includes("--no-update")) {
