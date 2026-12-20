@@ -85,7 +85,7 @@
         }
       ],
       "category": "Network",
-      "icon": "app/icons/icon-512.png",
+      "icon": "app/icons/app-icon-512.png",
       "maintainer": "AVORERXML",
       "syncDesktopName": true
     }

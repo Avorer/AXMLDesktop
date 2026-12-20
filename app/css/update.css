@@ -29,8 +29,8 @@
 .adv-radio.on { border-color: #3ecf6e; }
 .adv-dot { -webkit-box-flex: 0; flex: 0 0 auto; width: 16px; height: 16px; margin-right: 12px; border: 2px solid #6b7580; border-radius: 50%; -webkit-box-sizing: border-box; box-sizing: border-box; }
 .adv-radio.on .adv-dot { border: 5px solid #3ecf6e; }
-.adv-btns { display: -webkit-box; display: flex; margin-top: 10px; }
-.adv-btns button { -webkit-box-flex: 1; flex: 1; margin: 0 4px; }
+.adv-btns { display: -webkit-box; display: flex; -webkit-box-align: stretch; align-items: stretch; margin: 10px -4px 0; }
+#pathRoot .adv-btns button { -webkit-box-flex: 1; flex: 1; height: 46px; margin: 0 4px; padding: 0 12px; }
 #pathRoot .outline-button, #memRoot .outline-button, #advRoot .outline-button { margin-top: 6px; }
 .mem-chart { position: relative; width: 120px; height: 120px; margin: 0 auto 10px; }
 .mem-ring { width: 120px; height: 120px; }
