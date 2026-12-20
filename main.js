@@ -282,6 +282,7 @@ if (hasLock) {
         let target = path.join(dir, clean), n = 1;
         while (fs.existsSync(target) && n < 1000) target = path.join(dir, stem + " (" + (n++) + ")" + ext);
         item.setSavePath(target);
+        item.once("done", (_e, state) => { if (state === "completed") sendToRenderer({ type: "avorerxml-local-saved", path: target }); });
       } catch (error) { log("Скачивание: " + error); }
     });
     // Локальный renderer обращается к тому же API, что и официальный сайт.

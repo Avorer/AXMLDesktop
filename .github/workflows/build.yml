@@ -1,4 +1,4 @@
-name: Сборка AVORERXML Desktop
+name: Сборка AXML Desktop
 
 on:
   push:
