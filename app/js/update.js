@@ -5,17 +5,133 @@
   var host = window.chrome && window.chrome.webview;
   if (!window.AvorerDesktopHost || !host || typeof host.postMessage !== "function") return;
 
-  var advBack = null, autostart = { supported: false, enabled: false, label: "Автозапуск с Windows" };
+  var advBack = null, autostart = { supported: false, enabled: false, label: "Автозапуск с Windows" }, saveInfo = null;
+  var CAT_NAMES = { images: "Изображения", stickers: "Стикеры", gif: "GIF", video: "Видео", files: "Файлы", other: "Другое" };
+  var CAT_COLORS = { images: "#3b9eff", stickers: "#e5c04b", gif: "#a066e8", video: "#e5654a", files: "#3ecf6e", other: "#8a949e" };
+  function ask(type, data, cb, timeout) { if (window.AvorerLocalCache) window.AvorerLocalCache.request(type, data || {}, cb, timeout); else if (cb) cb(null); }
+  function fmt(bytes) {
+    if (bytes < 1024) return bytes + " Б";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " КБ";
+    if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + " МБ";
+    return (bytes / 1024 / 1024 / 1024).toFixed(2) + " ГБ";
+  }
   function paintAdvanced() {
     var root = el("advRoot"), toggle, back;
     if (!root) return;
-    root.innerHTML = '<div class="ns ns-phone"><div class="ns-card ns-adv"><div class="ns-row ns-static"><span class="ns-text"><span class="ns-name">' + esc(autostart.label) + '</span></span><span class="ns-sep"></span>' +
-      '<button id="advAutostart" class="ns-toggle ns-t-' + (autostart.enabled ? "on" : "off") + '" type="button" role="switch" aria-checked="' + (autostart.enabled ? "true" : "false") + '" aria-label="' + esc(autostart.label) + '"' + (autostart.supported ? "" : " disabled") + '><span class="ns-knob"></span></button></div></div>' +
+    root.innerHTML = '<div class="adv-row adv-static"><span class="adv-text"><span class="adv-name">' + esc(autostart.label) + '</span></span>' +
+      '<button id="advAutostart" class="ns-toggle ns-t-' + (autostart.enabled ? "on" : "off") + '" type="button" role="switch" aria-checked="' + (autostart.enabled ? "true" : "false") + '" aria-label="' + esc(autostart.label) + '"' + (autostart.supported ? "" : " disabled") + '><span class="ns-knob"></span></button></div>' +
       (autostart.supported ? "" : '<div class="upd-status">Автозапуск недоступен в этой системе.</div>') +
-      '</div><button id="advBack" class="outline-button full" type="button">Назад</button>';
+      '<button id="advPath" class="adv-row adv-btn" type="button"><span class="adv-text"><span class="adv-name">Путь для сохранения</span><span class="adv-sub adv-green">' + esc(saveInfo ? saveInfo.current : "…") + '</span></span><span class="adv-chev">›</span></button>' +
+      '<button id="advMem" class="adv-row adv-btn" type="button"><span class="adv-text"><span class="adv-name">Управление памятью устройства</span></span><span class="adv-chev">›</span></button>' +
+      '<button id="advBack" class="outline-button full" type="button">Назад</button>';
     toggle = el("advAutostart"); back = el("advBack");
     if (toggle) toggle.onclick = function () { if (autostart.supported) { try { host.postMessage({ type: "avorerxml-autostart-set", enabled: !autostart.enabled }); } catch (e) {} } };
+    el("advPath").onclick = function () { pathModal(); };
+    el("advMem").onclick = function () { memoryModal(); };
     if (back) back.onclick = function () { if (advBack) advBack(); };
+  }
+  function backToAdvanced() { window.AvorerUpdate.openAdvanced(advBack); }
+
+  // «Выберите путь для сохранения»: по умолчанию «Загрузки\AXML Download» (папка создаётся всегда) или своя папка
+  function pathModal() {
+    var mode = saveInfo ? saveInfo.mode : "default", custom = saveInfo ? saveInfo.custom : "";
+    function paint() {
+      var root = el("pathRoot");
+      if (!root) return;
+      root.innerHTML = '<div class="adv-hint">Куда сохранять фото, видео и файлы из чатов</div>' +
+        '<button id="pthDef" class="adv-radio' + (mode === "default" ? " on" : "") + '" type="button" role="radio" aria-checked="' + (mode === "default") + '"><i class="adv-dot"></i><span class="adv-text"><span class="adv-name">AXML Download</span><span class="adv-sub adv-green">' + esc(saveInfo ? saveInfo.defaultDir : "") + '</span></span></button>' +
+        '<button id="pthCus" class="adv-radio' + (mode === "custom" ? " on" : "") + '" type="button" role="radio" aria-checked="' + (mode === "custom") + '"><i class="adv-dot"></i><span class="adv-text"><span class="adv-name">Своя папка</span><span class="adv-sub adv-green">' + esc(custom || "Папка не выбрана") + '</span></span></button>' +
+        '<button id="pthPick" class="outline-button full" type="button"' + (mode === "custom" ? "" : " disabled") + '>Выбрать папку…</button>' +
+        '<div class="adv-btns"><button id="pthCancel" class="outline-button" type="button">Отмена</button><button id="pthSave" class="primary-button" type="button">Сохранить</button></div>';
+      el("pthDef").onclick = function () { mode = "default"; paint(); };
+      el("pthCus").onclick = function () { mode = "custom"; if (!custom) pick(); else paint(); };
+      el("pthPick").onclick = pick;
+      el("pthCancel").onclick = backToAdvanced;
+      el("pthSave").onclick = function () {
+        if (mode === "custom" && !custom) { pick(); return; }
+        ask("avorerxml-local-save-set", { mode: mode, custom: custom }, function (r) { if (r && r.info) saveInfo = r.info; backToAdvanced(); });
+      };
+    }
+    function pick() {
+      ask("avorerxml-local-save-choose", {}, function (r) {
+        if (r && r.picked) { custom = r.picked; mode = "custom"; }
+        paint();
+      }, 600000);
+    }
+    api.openModal('<h3>Выберите путь для сохранения</h3><div id="pathRoot"></div>');
+    paint();
+  }
+
+  // «Память устройства»: кольцо по видам файлов, галочки, список файлов каждого вида и очистка
+  function memoryModal() {
+    var data = null, checked = { images: true, stickers: true, gif: true, video: true, files: true, other: true }, openKind = "";
+    function sel() {
+      var sum = 0, all = true, i;
+      if (!data) return { sum: 0, all: false };
+      for (i = 0; i < data.cats.length; i++) { if (checked[data.cats[i].kind]) sum += data.cats[i].size; else if (data.cats[i].count) all = false; }
+      return { sum: sum, all: all };
+    }
+    function donut() {
+      var R = 54, C = 2 * Math.PI * R, off = 0, i, c, len, h = '<svg viewBox="0 0 140 140" width="150" height="150" class="mem-ring"><circle cx="70" cy="70" r="' + R + '" fill="none" stroke="rgba(127,127,127,.25)" stroke-width="14"/>';
+      for (i = 0; i < data.cats.length; i++) {
+        c = data.cats[i];
+        if (!c.size || !data.total) continue;
+        len = C * c.size / data.total;
+        h += '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + CAT_COLORS[c.kind] + '" stroke-width="14" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 70 70)"/>';
+        off += len;
+      }
+      return h + '</svg><div class="mem-total">' + esc(fmt(data.total)) + '</div>';
+    }
+    function paint() {
+      var root = el("memRoot"), h, i, c, s = sel();
+      if (!root) return;
+      if (!data) { root.innerHTML = '<div class="upd-status">Считаем…</div>'; return; }
+      if (openKind) { paintFiles(root); return; }
+      h = '<div class="mem-chart">' + donut() + '</div>';
+      for (i = 0; i < data.cats.length; i++) {
+        c = data.cats[i];
+        h += '<div class="mem-cat"><button class="mem-check' + (checked[c.kind] ? " on" : "") + '" data-k="' + c.kind + '" type="button" role="checkbox" aria-checked="' + !!checked[c.kind] + '" aria-label="' + esc(CAT_NAMES[c.kind]) + '"><i></i></button>' +
+          '<button class="mem-open" data-o="' + c.kind + '" type="button"' + (c.count ? "" : " disabled") + '><i class="mem-dot" style="background:' + CAT_COLORS[c.kind] + '"></i><span class="adv-text"><span class="adv-name">' + CAT_NAMES[c.kind] + '</span><span class="adv-sub">' + 'файлов: ' + c.count + '</span></span><span class="mem-size">' + esc(fmt(c.size)) + '</span><span class="adv-chev">›</span></button></div>';
+      }
+      h += '<button id="memClear" class="primary-button full" type="button"' + (s.sum ? "" : " disabled") + '>' + (s.all ? "Очистить всё " : "Очистить ") + esc(fmt(s.sum)) + '</button>' +
+        '<button id="memBack" class="outline-button full" type="button">Назад</button>';
+      root.innerHTML = h;
+      bindCats(root);
+      el("memClear").onclick = function () {
+        var kinds = [], j;
+        for (j = 0; j < data.cats.length; j++) if (checked[data.cats[j].kind]) kinds.push(data.cats[j].kind);
+        if (!kinds.length) return;
+        ask("avorerxml-local-remove", { kinds: kinds }, function (r) { if (r && r.stats) data = r.stats; paint(); });
+      };
+      el("memBack").onclick = backToAdvanced;
+    }
+    function bindCats(root) {
+      var checks = root.getElementsByClassName("mem-check"), opens = root.getElementsByClassName("mem-open"), i;
+      for (i = 0; i < checks.length; i++) checks[i].onclick = function () { var k = this.getAttribute("data-k"); checked[k] = !checked[k]; paint(); };
+      for (i = 0; i < opens.length; i++) opens[i].onclick = function () { openKind = this.getAttribute("data-o"); paint(); };
+    }
+    function paintFiles(root) {
+      var h = '<div class="adv-hint">' + esc(CAT_NAMES[openKind]) + '</div><div class="mem-files">', i, f, n = 0, btns, rm;
+      for (i = 0; i < data.files.length; i++) {
+        f = data.files[i];
+        if (f.kind !== openKind) continue;
+        n++;
+        h += '<div class="mem-file"><span class="adv-text"><span class="adv-name">' + esc(f.name) + '</span><span class="adv-sub">' + esc(fmt(f.size)) + ' · ' + esc(new Date(f.time).toLocaleDateString("ru-RU")) + '</span></span>' +
+          '<button class="mem-del" data-key="' + esc(f.key) + '" type="button" aria-label="Удалить файл">✕</button></div>';
+      }
+      if (!n) h += '<div class="upd-status">Файлов нет.</div>';
+      h += '</div><button id="memFilesAll" class="primary-button full" type="button"' + (n ? "" : " disabled") + '>Очистить: ' + esc(CAT_NAMES[openKind]) + '</button><button id="memFilesBack" class="outline-button full" type="button">Назад</button>';
+      root.innerHTML = h;
+      btns = root.getElementsByClassName("mem-del");
+      for (i = 0; i < btns.length; i++) btns[i].onclick = function () {
+        ask("avorerxml-local-remove", { keys: [this.getAttribute("data-key")] }, function (r) { if (r && r.stats) data = r.stats; paint(); });
+      };
+      el("memFilesAll").onclick = function () { ask("avorerxml-local-remove", { kinds: [openKind] }, function (r) { if (r && r.stats) data = r.stats; openKind = ""; paint(); }); };
+      el("memFilesBack").onclick = function () { openKind = ""; paint(); };
+    }
+    api.openModal('<h3>Память устройства</h3><div id="memRoot"></div>');
+    paint();
+    ask("avorerxml-local-stats", {}, function (r) { data = r && r.stats ? r.stats : { total: 0, cats: [], files: [] }; if (!data.cats.length) data.cats = []; paint(); });
   }
   var api = null, state = { status: "idle", current: "", version: "", notes: "", progress: 0, error: "", manual: false }, backFn = null;
 
@@ -80,6 +196,7 @@
       api.openModal('<h3>Продвинутые настройки</h3><div id="advRoot"></div>');
       paintAdvanced();
       post("avorerxml-autostart-get");
+      ask("avorerxml-local-save-info", {}, function (r) { if (r && r.info) { saveInfo = r.info; paintAdvanced(); } });
     },
     open: function (back) {
       backFn = back;

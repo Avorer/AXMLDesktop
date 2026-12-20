@@ -23,6 +23,7 @@
     "files": [
       "main.js",
       "updater.js",
+      "localstore.js",
       "preload.js",
       "toast.html",
       "splash.html",

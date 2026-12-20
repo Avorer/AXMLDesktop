@@ -1,6 +1,7 @@
-const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImage, session, clipboard, nativeTheme, screen } = require("electron");
+const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImage, session, clipboard, nativeTheme, screen, dialog } = require("electron");
 const path = require("node:path");
 const { createUpdater } = require("./updater");
+const { createLocalStore } = require("./localstore");
 
 const APP_ID = "ru.avorerxml.desktop";
 app.setName("AXML Desktop");
@@ -270,6 +271,7 @@ if (hasLock) {
   app.on("second-instance", () => showWindow());
   app.whenReady().then(async () => {
     loadToastPrefs();
+    store();
     // Локальный renderer обращается к тому же API, что и официальный сайт.
     // Для запросов только к API подставляем разрешённый Origin веб-клиента.
     session.defaultSession.webRequest.onBeforeSendHeaders(
@@ -315,6 +317,30 @@ function copyImageToClipboard(dataUrl) {
       if (error) { log("Копирование фото через систему не удалось: " + error); fallback(); }
     });
 }
+let localStore = null;
+function store() {
+  if (!localStore) localStore = createLocalStore(USER_DATA, app.getPath("downloads"));
+  return localStore;
+}
+// Локальный кэш медиа и папка для сохранения; ответ уходит с тем же rid
+function handleLocal(p) {
+  const reply = extra => sendToRenderer(Object.assign({ type: "avorerxml-local-reply", rid: p.rid, op: p.type }, extra));
+  try {
+    const st = store();
+    if (p.type === "avorerxml-local-get") { const r = st.get(p.key); reply(r ? { found: true, mime: r.mime, data: r.data } : { found: false }); }
+    else if (p.type === "avorerxml-local-put") { st.put(p.key, p.mime, p.kind, p.name, p.data); }
+    else if (p.type === "avorerxml-local-stats") reply({ stats: st.stats() });
+    else if (p.type === "avorerxml-local-remove") { st.remove({ all: p.all === true, kinds: p.kinds, keys: p.keys }); reply({ stats: st.stats() }); }
+    else if (p.type === "avorerxml-local-save-info") reply({ info: st.saveInfo() });
+    else if (p.type === "avorerxml-local-save-set") reply({ info: st.setSave(p.mode, typeof p.custom === "string" ? p.custom : "") });
+    else if (p.type === "avorerxml-local-save-choose") {
+      dialog.showOpenDialog(mainWindow, { title: "Выберите папку для сохранения", properties: ["openDirectory", "createDirectory"], defaultPath: st.saveInfo().current })
+        .then(r => reply({ picked: r.canceled || !r.filePaths.length ? "" : r.filePaths[0] }), () => reply({ picked: "" }));
+    }
+    else if (p.type === "avorerxml-local-save-file") { const where = st.saveFile(p.name, p.data); reply({ ok: true, path: where }); }
+    else if (p.type === "avorerxml-local-open-folder") { shell.openPath(st.saveInfo().current); }
+  } catch (error) { log("Локальное хранилище: " + error); if (p.type === "avorerxml-local-save-file" || p.type === "avorerxml-local-get") reply({ ok: false, found: false }); }
+}
 ipcMain.on("avorerxml:renderer-message", (event, payload) => {
   if (!mainWindow || event.sender !== mainWindow.webContents || !payload || typeof payload !== "object") return;
   if (payload.type === "avorerxml-notification" && typeof payload.sender === "string" && payload.chatId !== undefined && payload.chatId !== null) {
@@ -340,12 +366,15 @@ ipcMain.on("avorerxml:renderer-message", (event, payload) => {
     updater.download();
   } else if (payload.type === "avorerxml-update-install" && updater) {
     updater.install();
+  } else if (typeof payload.type === "string" && payload.type.indexOf("avorerxml-local-") === 0) {
+    handleLocal(payload);
   } else if (payload.type === "avorerxml-log" && typeof payload.message === "string") {
     log(payload.message.slice(0, 500));
   }
 });
 app.on("before-quit", () => {
   quitting = true;
+  if (localStore) localStore.flush();
   if (updater) updater.stop();
   for (const set of activeNotifications.values()) for (const notification of set) { try { notification.close(); } catch (_) {} }
   activeNotifications.clear();
