@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImage, session, clipboard, nativeTheme, screen, dialog } = require("electron");
+const { systemPreferences, app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImage, session, clipboard, nativeTheme, screen, dialog } = require("electron");
 const path = require("node:path");
 const { createUpdater } = require("./updater");
 const { createLocalStore } = require("./localstore");
@@ -272,6 +272,15 @@ if (hasLock) {
   app.whenReady().then(async () => {
     loadToastPrefs();
     store();
+    // Микрофон для голосовых сообщений: на macOS система спрашивает доступ отдельно, остальное разрешаем как раньше
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
+      const wantsAudio = permission === "media" && details && Array.isArray(details.mediaTypes) && details.mediaTypes.indexOf("audio") !== -1;
+      if (wantsAudio && process.platform === "darwin" && systemPreferences.askForMediaAccess) {
+        systemPreferences.askForMediaAccess("microphone").then((ok) => callback(!!ok), () => callback(false));
+        return;
+      }
+      callback(true);
+    });
     // Любое скачивание (вложения, «Сохранить как…») идёт сразу в выбранную папку, без окна выбора места
     session.defaultSession.on("will-download", (_event, item) => {
       try {
