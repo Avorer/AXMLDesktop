@@ -1,5 +1,7 @@
 const { systemPreferences, app, BrowserWindow, Tray, Menu, Notification, ipcMain, shell, nativeImage, session, clipboard, nativeTheme, screen, dialog } = require("electron");
 const path = require("node:path");
+const fs = require("node:fs");
+const os = require("node:os");
 const { createUpdater } = require("./updater");
 const { createLocalStore } = require("./localstore");
 
@@ -221,15 +223,41 @@ function showSplash(text, progress) {
   splashWindow.loadFile(path.join(__dirname, "splash.html")).catch(() => {});
 }
 let startHidden = process.argv.includes("--autostart");
-// Автозапуск вместе с системой (Windows и macOS); при автозапуске приложение стартует свёрнутым в трей
+// Автозапуск вместе с системой: Windows и macOS — через систему, Linux — файл в ~/.config/autostart (стандарт XDG).
+// При автозапуске приложение стартует свёрнутым в трей
 const AUTOSTART_ARGS = ["--autostart"];
+function linuxAutostartFile() {
+  const base = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
+  return path.join(base, "autostart", "ru.avorerxml.desktop.desktop");
+}
+function linuxAutostartExec() {
+  // AppImage запускается из самого файла, установленный deb — из исполняемого файла приложения
+  const target = process.env.APPIMAGE || process.execPath;
+  return '"' + String(target).replace(/(["\\`$])/g, "\\$1") + '" ' + AUTOSTART_ARGS.join(" ");
+}
 function autostartInfo() {
-  const supported = process.platform === "win32" || process.platform === "darwin";
+  const supported = process.platform === "win32" || process.platform === "darwin" || process.platform === "linux";
   let enabled = false;
-  if (supported) { try { enabled = app.getLoginItemSettings({ args: AUTOSTART_ARGS }).openAtLogin === true; } catch (_) {} }
-  return { type: "avorerxml-autostart", supported, enabled, label: process.platform === "darwin" ? "Автозапуск при входе в систему" : "Автозапуск с Windows" };
+  if (process.platform === "linux") {
+    try { enabled = fs.existsSync(linuxAutostartFile()); } catch (_) {}
+  } else if (supported) {
+    try { enabled = app.getLoginItemSettings({ args: AUTOSTART_ARGS }).openAtLogin === true; } catch (_) {}
+  }
+  return { type: "avorerxml-autostart", supported, enabled, label: process.platform === "win32" ? "Автозапуск с Windows" : process.platform === "darwin" ? "Автозапуск при входе в macOS" : "Автозапуск при входе в систему" };
 }
 function setAutostart(enabled) {
+  if (process.platform === "linux") {
+    try {
+      const file = linuxAutostartFile();
+      if (enabled === true) {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, ["[Desktop Entry]", "Type=Application", "Name=AXML", "Comment=AXML Desktop", "Exec=" + linuxAutostartExec(), "Icon=ru.avorerxml.desktop", "Terminal=false", "X-GNOME-Autostart-enabled=true", ""].join("\n"), { mode: 0o644 });
+      } else if (fs.existsSync(file)) {
+        fs.unlinkSync(file);
+      }
+    } catch (error) { log("Автозапуск: " + error); }
+    return;
+  }
   if (process.platform !== "win32" && process.platform !== "darwin") return;
   try { app.setLoginItemSettings({ openAtLogin: enabled === true, args: AUTOSTART_ARGS }); } catch (error) { log("Автозапуск: " + error); }
 }
