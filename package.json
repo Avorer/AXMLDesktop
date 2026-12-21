@@ -67,7 +67,10 @@
           ]
         }
       ],
-      "category": "public.app-category.social-networking"
+      "category": "public.app-category.social-networking",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "AXML использует микрофон для голосовых сообщений."
+      }
     },
     "linux": {
       "target": [
