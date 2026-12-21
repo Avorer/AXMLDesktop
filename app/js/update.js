@@ -5,7 +5,7 @@
   var host = window.chrome && window.chrome.webview;
   if (!window.AvorerDesktopHost || !host || typeof host.postMessage !== "function") return;
 
-  var advBack = null, autostart = { supported: false, enabled: false, label: "Автозапуск с Windows" }, saveInfo = null;
+  var advBack = null, autostart = { supported: false, enabled: false, label: "Автозапуск при входе в систему" }, saveInfo = null;
   var CAT_NAMES = { images: "Изображения", stickers: "Стикеры", gif: "GIF", video: "Видео", files: "Файлы", other: "Другое" };
   var CAT_COLORS = { images: "#3b9eff", stickers: "#e5c04b", gif: "#a066e8", video: "#e5654a", files: "#3ecf6e", other: "#8a949e" };
   function ask(type, data, cb, timeout) { if (window.AvorerLocalCache) window.AvorerLocalCache.request(type, data || {}, cb, timeout); else if (cb) cb(null); }
