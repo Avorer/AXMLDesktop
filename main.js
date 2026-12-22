@@ -309,6 +309,8 @@ if (hasLock) {
       }
       callback(true);
     });
+    // Проверка разрешений (navigator.permissions, имена устройств): микрофон считается разрешённым, повторных запросов нет
+    session.defaultSession.setPermissionCheckHandler(() => true);
     // Любое скачивание (вложения, «Сохранить как…») идёт сразу в выбранную папку, без окна выбора места
     session.defaultSession.on("will-download", (_event, item) => {
       try {
