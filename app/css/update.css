@@ -64,3 +64,4 @@
 .admins-only-toggle.active { border-color: rgba(127, 127, 127, .38); background: transparent; }
 .admins-only-toggle.active .admins-only-state { border-color: #3ecf6e; background: transparent; }
 .admins-only-toggle.active .admins-only-state:after { left: 23px; background: #3ecf6e; }
+.upd-link { color: #3390ec; text-decoration: underline; cursor: pointer; }

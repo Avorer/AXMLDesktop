@@ -372,6 +372,7 @@ function store() {
   if (!localStore) localStore = createLocalStore(USER_DATA, app.getPath("downloads"));
   return localStore;
 }
+const RISKY_FILE = /\.(exe|msi|msix|appx|bat|cmd|com|scr|ps1|psm1|vbs|vbe|js|jse|wsf|hta|cpl|lnk|reg|jar|sh|run|bin|appimage|deb|rpm|snap|dmg|pkg|command|apk|aab|xapk|apks|ipa)$/i;
 // Локальный кэш медиа и папка для сохранения; ответ уходит с тем же rid
 function handleLocal(p) {
   const reply = extra => sendToRenderer(Object.assign({ type: "avorerxml-local-reply", rid: p.rid, op: p.type }, extra));
@@ -388,6 +389,13 @@ function handleLocal(p) {
         .then(r => reply({ picked: r.canceled || !r.filePaths.length ? "" : r.filePaths[0] }), () => reply({ picked: "" }));
     }
     else if (p.type === "avorerxml-local-save-file") { const where = st.saveFile(p.name, p.data); reply({ ok: true, path: where }); }
+    else if (p.type === "avorerxml-local-open-file") {
+      // открываем только файл из папки для сохранения; программы и скрипты не запускаем, а показываем в папке
+      const target = path.resolve(String(p.path || "")), root = path.resolve(st.saveInfo().current) + path.sep;
+      if (!target.startsWith(root) || !fs.existsSync(target)) { reply({ ok: false }); return; }
+      if (RISKY_FILE.test(target)) shell.showItemInFolder(target); else shell.openPath(target);
+      reply({ ok: true });
+    }
     else if (p.type === "avorerxml-local-open-folder") { shell.openPath(st.saveInfo().current); }
   } catch (error) { log("Локальное хранилище: " + error); if (p.type === "avorerxml-local-save-file" || p.type === "avorerxml-local-get") reply({ ok: false, found: false }); }
 }
