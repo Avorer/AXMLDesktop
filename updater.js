@@ -11,15 +11,15 @@ const DOWNLOAD_PREFIX = "https://github.com/" + REPO + "/releases/download/";
 const CHECK_EVERY = 6 * 60 * 60 * 1000;
 const MAX_SIZE = 600 * 1024 * 1024;
 
-function run(command, args) {
+function run(command, args, timeout) {
   return new Promise((resolve, reject) => {
-    execFile(command, args, { timeout: 120000 }, (error, stdout) => error ? reject(error) : resolve(String(stdout || "")));
+    execFile(command, args, { timeout: timeout || 120000 }, (error, stdout) => error ? reject(error) : resolve(String(stdout || "")));
   });
 }
 
 function createUpdater(hooks) {
   // hooks: send(data), log(text), quit(), splash(text, progress) — маленькое окно «Обновление»
-  const state = { status: "idle", current: app.getVersion(), version: "", notes: "", progress: 0, error: "", manual: false };
+  const state = { status: "idle", current: app.getVersion(), version: "", notes: "", progress: 0, error: "", manual: false, note: "" };
   let asset = null, file = "", busy = false, timer = null;
 
   function publish() { try { hooks.send(Object.assign({ type: "avorerxml-update-state" }, state)); } catch (_) {} }
@@ -131,7 +131,10 @@ function createUpdater(hooks) {
       return;
     }
     if (process.platform === "linux") {
-      await run("pkexec", ["dpkg", "-i", file]);
+      // Окно пароля системы (polkit) не должно оказаться под нашим окном «Обновление»: прячем заставку и ждём пароль до 5 минут
+      hooks.splash(null);
+      set({ note: "Введите пароль в окне системы, чтобы установить обновление." });
+      await run("pkexec", ["dpkg", "-i", file], 300000);
       app.relaunch();
       hooks.quit();
       return;
@@ -162,9 +165,12 @@ function createUpdater(hooks) {
 
   async function install() {
     if (state.status !== "ready" || !file) return false;
-    set({ status: "installing" });
-    try { if (hooks.hideMain) hooks.hideMain(); } catch (_) {}
-    hooks.splash("Обновление", -1);
+    const linuxDeb = process.platform === "linux" && !process.env.APPIMAGE;
+    set({ status: "installing", note: "" });
+    if (!linuxDeb) {   // на Linux (deb) окна остаются на месте: иначе они закрывают запрос пароля
+      try { if (hooks.hideMain) hooks.hideMain(); } catch (_) {}
+      hooks.splash("Обновление", -1);
+    }
     try {
       await installFile();
       return true;
@@ -172,7 +178,7 @@ function createUpdater(hooks) {
       hooks.splash(null);
       try { if (hooks.showMain) hooks.showMain(); } catch (_) {}
       hooks.log("Обновление: не удалось установить (" + (error && error.message) + ")");
-      set({ status: "ready", error: "Не удалось установить обновление. Скачайте установщик на странице релизов GitHub." });
+      set({ status: "ready", note: "", error: "Не удалось установить обновление. Скачайте установщик на странице релизов GitHub." });
       return false;
     }
   }
