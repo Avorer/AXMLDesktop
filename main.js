@@ -127,7 +127,7 @@ function toastOf(event) { return toasts.find(t => !t.win.isDestroyed() && t.win.
 let brandAvatarUrl = null;
 function brandAvatar() {
   if (brandAvatarUrl === null) {
-    try { brandAvatarUrl = nativeImage.createFromPath(path.join(__dirname, "app", "icons", "icon-512.png")).resize({ width: 96, height: 96, quality: "best" }).toDataURL(); }
+    try { brandAvatarUrl = nativeImage.createFromPath(path.join(__dirname, "app", "icons", "icon-round-512.png")).resize({ width: 96, height: 96, quality: "best" }).toDataURL(); }
     catch (_) { brandAvatarUrl = ""; }
   }
   return brandAvatarUrl;
