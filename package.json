@@ -68,6 +68,7 @@
         }
       ],
       "category": "public.app-category.social-networking",
+      "icon": "app/icons/app-icon-1024.png",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "AXML использует микрофон для голосовых сообщений."
       }
